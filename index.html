@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b5563">
+<title>Historias médicas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.3 system-ui,sans-serif;background:#dbe6e9;color:#14262b}
+.top{position:sticky;top:0;background:#0b5563;z-index:1}
+header{color:#fff;padding:8px 12px;font-weight:700}
+nav{display:flex;gap:3px;padding:0 8px}
+nav button{flex:1;border:0;border-radius:10px 14px 0 0;background:#9fbcc3;color:#14262b;padding:9px 2px;font:inherit}
+nav button.on{background:#fff;font-weight:700;padding-top:12px}
+main{margin:0 8px 16px;padding:10px;max-width:600px;min-height:80vh;background:#fff;border-radius:0 0 10px 10px}
+@media(min-width:620px){main{margin:0 auto 16px}}
+fieldset{margin:0 0 12px;padding:8px;border:1px solid #8aa5ac;border-radius:8px;min-width:0}
+fieldset.dx{background:#fdf6e3;border-color:#c9a44c}
+legend{font-weight:700;padding:0 6px}
+label{display:grid;grid-template-columns:40% 1fr;gap:6px;align-items:center;margin-bottom:6px}
+input,select,textarea{width:100%;min-width:0;padding:7px;font:inherit;border:1px solid #8aa5ac;border-radius:6px;background:#fff;color:inherit}
+input[readonly]{background:#eef2f3}
+.btn{width:100%;padding:8px;margin-bottom:8px;border:0;border-radius:8px;background:#0b5563;color:#fff;font:600 13px system-ui}
+.sec{background:#dbe8eb;color:#14262b}
+.del{background:#a12622}
+.card{border:1px solid #c5d5d9;border-radius:8px;padding:8px;margin-bottom:8px}
+.row{display:flex;gap:8px}
+dialog{width:min(90vw,340px);border:0;border-top:8px solid #0b5563;border-radius:12px;padding:16px;font-size:15px}
+dialog::backdrop{background:#0008}
+.item{display:flex;align-items:center;gap:6px;padding:4px 6px;margin-bottom:4px;font-size:12px}
+.item span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.item .btn{width:auto;margin:0;padding:6px 8px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="top">
+<header>Historias médicas</header>
+<nav>
+<button data-v="form">Entrevista</button>
+<button data-v="list">Registros</button>
+<button data-v="conf">Configurar</button>
+</nav>
+</div>
+<main></main>
+<script src="app.js"></script>
+</body>
+</html>
