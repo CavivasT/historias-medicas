@@ -73,7 +73,7 @@ function showForm() {
       if (type === 'number') Object.assign(i, {min: 0, step: 1, inputMode: 'numeric'});
       if (type === 'age') i.readOnly = true;
     }
-    i.required = type !== 'age';
+    i.required = type !== 'age' && k !== 'NUMERO_PATRONAL';
     i.value = draft[k] || '';
     inputs[k] = i;
     (patient.includes(k) ? pac : dx).append(el('label', {}, label.replace(' (automática)', ''), i));
@@ -87,7 +87,7 @@ function showForm() {
   form.onsubmit = async e => {
     e.preventDefault();
     update();
-    if (F.some(([k]) => !draft[k].trim())) return msg('Complete todos los campos. Revise la fecha de nacimiento.');
+    if (F.some(([k]) => k !== 'NUMERO_PATRONAL' && !draft[k].trim())) return msg('Complete todos los campos. Revise la fecha de nacimiento.');
     draft.CEDULA = draft.CEDULA.trim().toUpperCase();
     const id = draft._id || Date.now() + '-' + Math.random().toString(36).slice(2);
     if (records.some(r => r._id !== id && r.CEDULA === draft.CEDULA) && !await ask('Esta cédula ya existe. ¿Guardar otro registro?')) return;

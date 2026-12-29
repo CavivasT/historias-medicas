@@ -1,5 +1,5 @@
 // Con conexión usa los archivos nuevos. Sin conexión usa la copia.
-const CACHE = 'historias-v7';
+const CACHE = 'historias-v8';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
