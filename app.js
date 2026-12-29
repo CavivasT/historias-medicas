@@ -84,6 +84,34 @@ function showForm() {
     save('draft', draft);
   };
   form.oninput = update;
+
+  // Consulta del número patronal mediante el servidor configurado.
+  const estado = el('p', {});
+  async function buscar(manual) {
+    const conf = load('ivss', {}), num = inputs.NUMERO_PATRONAL;
+    const c = /^([VE])?[-\s]?(\d{4,10})$/.exec(inputs.CEDULA.value.replace(/\./g, '').trim().toUpperCase());
+    const fecha = inputs.FECHA_NACIMIENTO.value;
+    const decir = t => { estado.textContent = t; };
+    if (!c || fecha < '1900') return manual && decir('Escriba la cédula y la fecha de nacimiento.');
+    if (!conf.url || !conf.clave) return manual && decir('Falta el servidor o la clave en Configurar.');
+    if (num.value && !manual) return;
+    if (!navigator.onLine) return decir('Sin internet. Deje el número vacío.');
+    const cedula = inputs.CEDULA.value;
+    const vigente = () => form.isConnected && inputs.CEDULA.value === cedula && inputs.FECHA_NACIMIENTO.value === fecha;
+    decir('Buscando en el IVSS…');
+    try {
+      const r = await fetch(conf.url, {method: 'POST', headers: {'content-type': 'application/json', 'x-clave': conf.clave},
+        body: JSON.stringify({nacionalidad: c[1] || 'V', cedula: c[2], fecha}), signal: AbortSignal.timeout(30000)});
+      const d = await r.json();
+      if (!vigente()) return;
+      if (d.numero) { num.value = d.numero; update(); decir('Número encontrado.'); }
+      else decir(d.error || 'El IVSS no devolvió un número.');
+    } catch { if (vigente()) decir('No se pudo conectar con el servidor.'); }
+  }
+  inputs.CEDULA.onchange = inputs.FECHA_NACIMIENTO.onchange = () => {
+    inputs.NUMERO_PATRONAL.value = ''; update(); estado.textContent = ''; buscar(false);
+  };
+  pac.append(estado, button('Buscar número patronal', () => buscar(true), 'sec'));
   form.onsubmit = async e => {
     e.preventDefault();
     update();
@@ -214,6 +242,12 @@ function showConf() {
     } catch { msg('No pude leer el archivo. Use un archivo .xlsx.'); }
   };
   main.append(el('label', {}, 'Cargar listas desde Excel', excel));
+  const conf = load('ivss', {});
+  for (const [k, label, type] of [['url', 'Servidor IVSS', 'url'], ['clave', 'Clave del servidor', 'password']]) {
+    const i = el('input', {type, value: conf[k] || '', autocomplete: 'off'});
+    i.oninput = () => { conf[k] = i.value.trim(); save('ivss', conf); };
+    main.append(el('label', {}, label, i));
+  }
   main.append(el('p', {textContent: 'Escriba una opción por línea. Si una lista está vacía, el campo acepta texto libre.'}));
   for (const [k, label, type] of F) {
     if (type !== 'list') continue;
