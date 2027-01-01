@@ -229,6 +229,53 @@ async function readExcel(buf) {
   return found;
 }
 
+// Listas desde la hoja de Google publicada (solo listas, nunca pacientes).
+const HOJA = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTEw0UpxPueUTaiEMFlbu0T7R3n-W109SCAaqEZfHBpzhS9IVmxKqzv08KII7x4gGpTaLlG9ok68Qxq/pub?gid=333355105&single=true&output=csv';
+
+function leerCSV(texto) {
+  const filas = [[]];
+  let valor = '', comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c !== '"') valor += c;
+      else if (texto[i + 1] === '"') { valor += '"'; i++; }
+      else comillas = false;
+    } else if (c === '"') comillas = true;
+    else if (c === ',' || c === '\n') {
+      filas.at(-1).push(valor.trim()); valor = '';
+      if (c === '\n') filas.push([]);
+    } else valor += c;
+  }
+  filas.at(-1).push(valor.trim());
+  return filas;
+}
+
+function listasDeHoja(texto) {
+  const [titulos, ...filas] = leerCSV(texto), found = {};
+  titulos.forEach((t, col) => {
+    const f = F.find(f => f[2] === 'list' && f[1].toLowerCase() === t.toLowerCase());
+    const opciones = [...new Set(filas.map(r => r[col]).filter(Boolean))];
+    if (f && opciones.length) found[f[0]] = opciones;
+  });
+  return found;
+}
+
+async function actualizarListas(manual) {
+  try {
+    const r = await fetch(HOJA + '&t=' + Date.now(), {cache: 'no-store', signal: AbortSignal.timeout(20000)});
+    if (!r.ok) throw new Error();
+    const found = listasDeHoja(await r.text());
+    if (!Object.keys(found).length) throw new Error();
+    const next = {...lists, ...found};
+    const cambio = JSON.stringify(next) !== JSON.stringify(lists);
+    if (cambio && !save('lists', next)) return;
+    lists = next;
+    if (manual) { await msg('Listas actualizadas.'); show('conf'); }
+    else if (cambio && view !== 'list' && !document.activeElement?.matches('input, select, textarea')) show(view);
+  } catch { if (manual) msg('No se cargaron las listas. Revise su internet.'); }
+}
+
 function showConf() {
   const excel = el('input', {type: 'file', accept: '.xlsx'});
   excel.onchange = async () => {
@@ -244,7 +291,8 @@ function showConf() {
       show('conf');
     } catch { msg('No pude leer el archivo. Use un archivo .xlsx.'); }
   };
-  main.append(el('label', {}, 'Cargar listas desde Excel', excel));
+  main.append(button('Actualizar listas desde Google', () => actualizarListas(true)),
+    el('label', {}, 'Cargar listas desde Excel', excel));
   const conf = ivss();
   for (const [k, label, type] of [['url', 'Servidor IVSS', 'url'], ['clave', 'Clave del servidor', 'password']]) {
     const i = el('input', {type, value: conf[k] || '', autocomplete: 'off'});
@@ -285,3 +333,5 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.da
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.();
 show('form');
+actualizarListas(false);
+addEventListener('online', () => actualizarListas(false));
