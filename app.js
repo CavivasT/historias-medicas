@@ -28,7 +28,7 @@ const msg = text => dialog(text, [['Aceptar', true]]);
 const ask = text => dialog(text, [['Cancelar', false, 'sec'], ['Aceptar', true]]);
 
 const SERVIDOR = 'https://ivss-consulta.cavivas.workers.dev';
-const ivss = () => { const c = load('ivss', {}); return {url: c.url || SERVIDOR, clave: c.clave || ''}; };
+const ivss = () => { const c = load('ivss', {}); return {url: c.url || SERVIDOR, clave: c.clave || '', hoja: c.hoja || ''}; };
 
 function save(k, v) {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
@@ -123,10 +123,12 @@ function showForm() {
     const id = draft._id || Date.now() + '-' + Math.random().toString(36).slice(2);
     if (records.some(r => r._id !== id && r.CEDULA === draft.CEDULA) && !await ask('Esta cédula ya existe. ¿Guardar otro registro?')) return;
     const rec = {...draft, _id: id, _creado: draft._creado || new Date().toISOString()};
+    delete rec.env;
     const next = records.some(r => r._id === id) ? records.map(r => r._id === id ? rec : r) : [...records, rec];
     if (!save('records', next)) return;
     records = next; draft = {}; save('draft', draft);
     msg('Registro guardado.');
+    enviar(false);
     show('form');
   };
   form.append(el('button', {className: 'btn', textContent: 'Guardar registro'}),
@@ -168,7 +170,9 @@ function exportCSV() {
 
 function showList() {
   main.append(el('p', {textContent: `Registros: ${records.length}`}));
-  if (records.length) main.append(button('Exportar a Excel (CSV)', exportCSV));
+  if (records.length) main.append(
+    el('p', {textContent: `Sin enviar a Google Sheets: ${records.filter(r => !r.env).length}`}),
+    button('Enviar a Google Sheets', () => enviar(true)), button('Exportar a Excel (CSV)', exportCSV, 'sec'));
   for (const [idx, r] of [...records.entries()].reverse()) {
     main.append(el('div', {className: 'card item'},
       el('span', {textContent: `${idx + 1}. ${r.CEDULA}: ${r.DIAGNOSTICO_PRINCIPAL}`}),
@@ -276,6 +280,31 @@ async function actualizarListas(manual) {
   } catch { if (manual) msg('No se cargaron las listas. Revise su internet.'); }
 }
 
+// Envía a la hoja privada los registros nuevos o editados.
+let enviando = false;
+async function enviar(manual) {
+  const conf = ivss(), pendientes = records.filter(r => !r.env);
+  const decir = t => { if (manual) return msg(t); };
+  if (enviando) return;
+  if (!conf.hoja || !conf.clave) return decir('Falta el enlace de la hoja o la clave en Configurar.');
+  if (!pendientes.length) return decir('No hay registros pendientes.');
+  enviando = true;
+  try {
+    const r = await fetch(conf.hoja, {method: 'POST', body: JSON.stringify({clave: conf.clave, records: pendientes}),
+      signal: AbortSignal.timeout(60000)});
+    const d = await r.json();
+    if (!d.ok) await decir(d.error || 'La hoja no aceptó los datos.');
+    else {
+      // No marca un registro que cambió durante el envío.
+      records = records.map(x => pendientes.includes(x) ? {...x, env: true} : x);
+      save('records', records);
+      await decir(`Registros enviados: ${pendientes.length}`);
+      if (view === 'list') show('list');
+    }
+  } catch { decir('No se pudo enviar. Los registros siguen en el teléfono.'); }
+  finally { enviando = false; }
+}
+
 function showConf() {
   const excel = el('input', {type: 'file', accept: '.xlsx'});
   excel.onchange = async () => {
@@ -294,7 +323,7 @@ function showConf() {
   main.append(button('Actualizar listas desde Google', () => actualizarListas(true)),
     el('label', {}, 'Cargar listas desde Excel', excel));
   const conf = ivss();
-  for (const [k, label, type] of [['url', 'Servidor IVSS', 'url'], ['clave', 'Clave del servidor', 'password']]) {
+  for (const [k, label, type] of [['url', 'Servidor IVSS', 'url'], ['clave', 'Clave del servidor', 'password'], ['hoja', 'Enlace de hoja de pacientes', 'url']]) {
     const i = el('input', {type, value: conf[k] || '', autocomplete: 'off'});
     i.oninput = () => { conf[k] = i.value.trim(); save('ivss', conf); };
     main.append(el('label', {}, label, i));
@@ -320,6 +349,7 @@ function showConf() {
       for (const k in d.lists) lists[k] = [...new Set([...(lists[k] || []), ...d.lists[k]])];
       save('records', records); save('lists', lists);
       // Solo acepta servidores de Cloudflare.
+      if (d.ivss?.hoja && !d.ivss.hoja.startsWith('https://script.google.com/')) delete d.ivss.hoja;
       if (d.ivss?.clave && /^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(d.ivss.url)) save('ivss', d.ivss);
       msg('Respaldo importado.');
       show('list');
@@ -334,4 +364,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.();
 show('form');
 actualizarListas(false);
-addEventListener('online', () => actualizarListas(false));
+addEventListener('online', () => { actualizarListas(false); enviar(false); });
+enviar(false);
