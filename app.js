@@ -27,6 +27,9 @@ function dialog(text, buttons) {
 const msg = text => dialog(text, [['Aceptar', true]]);
 const ask = text => dialog(text, [['Cancelar', false, 'sec'], ['Aceptar', true]]);
 
+const SERVIDOR = 'https://ivss-consulta.cavivas.workers.dev';
+const ivss = () => { const c = load('ivss', {}); return {url: c.url || SERVIDOR, clave: c.clave || ''}; };
+
 function save(k, v) {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
   catch { msg('No se guardó. Libere espacio en el teléfono.'); return false; }
@@ -88,7 +91,7 @@ function showForm() {
   // Consulta del número patronal mediante el servidor configurado.
   const estado = el('p', {});
   async function buscar(manual) {
-    const conf = load('ivss', {}), num = inputs.NUMERO_PATRONAL;
+    const conf = ivss(), num = inputs.NUMERO_PATRONAL;
     const c = /^([VE])?[-\s]?(\d{4,10})$/.exec(inputs.CEDULA.value.replace(/\./g, '').trim().toUpperCase());
     const fecha = inputs.FECHA_NACIMIENTO.value;
     const decir = t => { estado.textContent = t; };
@@ -242,7 +245,7 @@ function showConf() {
     } catch { msg('No pude leer el archivo. Use un archivo .xlsx.'); }
   };
   main.append(el('label', {}, 'Cargar listas desde Excel', excel));
-  const conf = load('ivss', {});
+  const conf = ivss();
   for (const [k, label, type] of [['url', 'Servidor IVSS', 'url'], ['clave', 'Clave del servidor', 'password']]) {
     const i = el('input', {type, value: conf[k] || '', autocomplete: 'off'});
     i.oninput = () => { conf[k] = i.value.trim(); save('ivss', conf); };
@@ -268,11 +271,13 @@ function showConf() {
       records = [...records, ...d.records.filter(r => !ids.has(r._id))];
       for (const k in d.lists) lists[k] = [...new Set([...(lists[k] || []), ...d.lists[k]])];
       save('records', records); save('lists', lists);
+      // Solo acepta servidores de Cloudflare.
+      if (d.ivss?.clave && /^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(d.ivss.url)) save('ivss', d.ivss);
       msg('Respaldo importado.');
       show('list');
     } catch { msg('El archivo no es un respaldo válido.'); }
   };
-  main.append(button('Guardar respaldo', () => download(`respaldo_${today()}.json`, JSON.stringify({records, lists}), 'application/json')),
+  main.append(button('Guardar respaldo', () => download(`respaldo_${today()}.json`, JSON.stringify({records, lists, ivss: ivss()}), 'application/json')),
     el('label', {}, 'Importar respaldo', file));
 }
 
