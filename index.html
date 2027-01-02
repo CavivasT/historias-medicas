@@ -9,30 +9,49 @@
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.3 system-ui,sans-serif;background:#dbe6e9;color:#14262b}
+html{font-size:125%;color-scheme:light;scroll-padding-top:5.5rem}
+body{margin:0;font:1rem/1.45 system-ui,sans-serif;background:#dbe6e9;color:#102126}
 .top{position:sticky;top:0;background:#0b5563;z-index:1}
-header{color:#fff;padding:8px 12px;font-weight:700}
-nav{display:flex;gap:3px;padding:0 8px}
-nav button{flex:1;border:0;border-radius:10px 14px 0 0;background:#9fbcc3;color:#14262b;padding:9px 2px;font:inherit}
-nav button.on{background:#fff;font-weight:700;padding-top:12px}
-main{margin:0 8px 16px;padding:10px;max-width:600px;min-height:80vh;background:#fff;border-radius:0 0 10px 10px}
-@media(min-width:620px){main{margin:0 auto 16px}}
-fieldset{margin:0 0 12px;padding:8px;border:1px solid #8aa5ac;border-radius:8px;min-width:0}
-fieldset.dx{background:#fdf6e3;border-color:#c9a44c}
-legend{font-weight:700;padding:0 6px}
-label{display:grid;grid-template-columns:40% 1fr;gap:6px;align-items:center;margin-bottom:6px}
-input,select,textarea{width:100%;min-width:0;padding:7px;font:inherit;border:1px solid #8aa5ac;border-radius:6px;background:#fff;color:inherit}
-input[readonly]{background:#eef2f3}
-.btn{width:100%;padding:8px;margin-bottom:8px;border:0;border-radius:8px;background:#0b5563;color:#fff;font:600 13px system-ui}
-.sec{background:#dbe8eb;color:#14262b}
-.del{background:#a12622}
-.card{border:1px solid #c5d5d9;border-radius:8px;padding:8px;margin-bottom:8px}
-.row{display:flex;gap:8px}
-dialog{width:min(90vw,340px);border:0;border-top:8px solid #0b5563;border-radius:12px;padding:16px;font-size:15px}
-dialog::backdrop{background:#0008}
-.item{display:flex;align-items:center;gap:6px;padding:4px 6px;margin-bottom:4px;font-size:12px}
-.item span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.item .btn{width:auto;margin:0;padding:6px 8px;font-size:12px}
+header{display:none}
+nav{display:flex;align-items:flex-end;gap:4px;padding:10px 8px 0;max-width:640px;margin:0 auto}
+nav button{flex:1;min-width:0;min-height:60px;padding:6px 2px;border:0;border-radius:12px 18px 0 0;background:#9fbcc3;color:#102126;font:600 .9rem/1.2 system-ui,sans-serif}
+nav button.on{min-height:72px;background:#fff;color:#0b5563;font-weight:800;box-shadow:inset 0 6px #0b5563}
+nav button:focus-visible{outline-offset:-8px}
+main{max-width:640px;min-height:85vh;margin:0 auto 16px;padding:20px 16px 48px;background:#fff;border-radius:0 0 12px 12px}
+@media(max-width:655px){main{margin:0 8px 16px}}
+fieldset{margin:0 0 32px;padding:0;border:0;min-width:0}
+fieldset.dx{border-top:2px solid #4f6b73;padding-top:16px}
+legend{padding:0;margin-bottom:16px;font-size:1.3rem;font-weight:800;color:#0b5563}
+label{display:block;margin-bottom:24px;font-weight:700}
+input,select,textarea{display:block;width:100%;min-width:0;min-height:60px;margin-top:8px;padding:12px;font:400 1rem system-ui,sans-serif;border:2px solid #4f6b73;border-radius:12px;background:#fff;color:inherit}
+input[readonly]{background:#eef2f3;border-style:dashed}
+input[type=file]{font-size:.9rem}
+input::file-selector-button{min-height:44px;font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid #b35c00;outline-offset:2px}
+.btn{display:block;width:100%;min-height:64px;margin:0 0 16px;padding:12px;border:2px solid #0b5563;border-radius:12px;background:#0b5563;color:#fff;font:700 1rem/1.25 system-ui,sans-serif}
+.sec{background:#fff;color:#0b5563}
+.del{background:#9b1c1c;border-color:#9b1c1c;color:#fff}
+p{margin:0 0 16px;font-weight:600;overflow-wrap:anywhere}
+p:empty{display:none}
+.row{display:flex;gap:16px}
+.row .btn{margin:0}
+dialog{width:min(92vw,420px);border:3px solid #0b5563;border-radius:16px;padding:24px;font-size:1.1rem;color:#102126}
+dialog p{margin-bottom:24px}
+dialog::backdrop{background:#000a}
+.item{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 0 24px;border-top:2px solid #4f6b73}
+.item span{grid-column:1/-1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.item .btn{margin:0}
+/* Formas redondeadas, más espacio y acento en la ficha activa */
+nav button{border-radius:18px 24px 0 0}
+nav button.on{box-shadow:inset 0 8px #b35c00}
+main{padding:28px 20px 56px;border-radius:0 0 20px 20px}
+input,select,textarea{border-radius:16px;padding:14px 16px}
+.btn{border-radius:32px;margin-bottom:20px}
+.row .btn,.item .btn{margin:0}
+label{margin-bottom:28px}
+fieldset{margin-bottom:40px}
+dialog{border-radius:24px}
 </style>
 </head>
 <body>
