@@ -122,7 +122,8 @@ function showForm() {
     draft.CEDULA = draft.CEDULA.trim().toUpperCase();
     const id = draft._id || Date.now() + '-' + Math.random().toString(36).slice(2);
     if (records.some(r => r._id !== id && r.CEDULA === draft.CEDULA) && !await ask('Esta cédula ya existe. ¿Guardar otro registro?')) return;
-    const rec = {...draft, _id: id, _creado: draft._creado || new Date().toISOString()};
+    const previo = records.find(r => r._id === id);
+    const rec = {...draft, _id: id, _creado: draft._creado || new Date().toISOString(), sent: previo?.sent || previo?.env === true};
     delete rec.env;
     const next = records.some(r => r._id === id) ? records.map(r => r._id === id ? rec : r) : [...records, rec];
     if (!save('records', next)) return;
@@ -181,8 +182,35 @@ function showList() {
           draft = {...r}; save('draft', draft); show('form');
         }, 'sec'),
         button('Eliminar', async () => {
-          if (!await ask(`¿Eliminar el registro ${r.CEDULA}?`)) return;
-          records = records.filter(x => x._id !== r._id); save('records', records); show('list');
+          if (!await ask('¿Eliminar el registro? Se borrará en el teléfono y en la hoja.')) return;
+          if (enviando) {
+            await msg('Espere. Hay un envío en curso.');
+            return;
+          }
+          if (r.sent || r.env) {
+            const conf = ivss();
+            if (!navigator.onLine || !conf.hoja || !conf.clave) {
+              await msg('No se pudo eliminar. El registro se conservó.');
+              return;
+            }
+            enviando = true;
+            try {
+              const response = await fetch(conf.hoja, {method: 'POST',
+                body: JSON.stringify({clave: conf.clave, action: 'delete', id: r._id}),
+                signal: AbortSignal.timeout(60000)});
+              const data = await response.json();
+              if (!data.ok) throw new Error();
+            } catch {
+              await msg('No se pudo eliminar. El registro se conservó.');
+              return;
+            } finally {
+              enviando = false;
+            }
+          }
+          const next = records.filter(x => x._id !== r._id);
+          if (!save('records', next)) return;
+          records = next;
+          show('list');
         }, 'del')));
   }
 }
@@ -290,13 +318,17 @@ async function enviar(manual) {
   if (!pendientes.length) return decir('No hay registros pendientes.');
   enviando = true;
   try {
+    if (navigator.onLine) {
+      pendientes.forEach(r => { r.sent = true; });
+      if (!save('records', records)) return;
+    }
     const r = await fetch(conf.hoja, {method: 'POST', body: JSON.stringify({clave: conf.clave, records: pendientes}),
       signal: AbortSignal.timeout(60000)});
     const d = await r.json();
     if (!d.ok) await decir(d.error || 'La hoja no aceptó los datos.');
     else {
       // No marca un registro que cambió durante el envío.
-      records = records.map(x => pendientes.includes(x) ? {...x, env: true} : x);
+      records = records.map(x => pendientes.includes(x) ? {...x, env: true, sent: true} : x);
       save('records', records);
       await decir(`Registros enviados: ${pendientes.length}`);
       if (view === 'list') show('list');
